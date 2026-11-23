@@ -139,7 +139,8 @@ export function mountDrill(
       } else if (e.key === 'Enter') {
         e.stopPropagation();
         closeConfirm();
-        onConfirm();
+        // Enter on the focused "Continue Drill" button means continue, not quit.
+        if (document.activeElement !== cancelBtn) onConfirm();
       }
     };
     window.addEventListener('keydown', onKey);

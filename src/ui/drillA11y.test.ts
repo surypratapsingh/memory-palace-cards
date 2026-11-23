@@ -71,6 +71,8 @@ class MockElement {
   }
   focus() {
     this.focused = true;
+    const doc = (globalThis as unknown as { document?: { activeElement?: unknown } }).document;
+    if (doc) doc.activeElement = this;
   }
   click() {
     this.dispatchEvent({ type: 'click' });
@@ -131,6 +133,8 @@ test('drill: quit confirmation modal has role="dialog", aria-modal="true", and a
   const prevDoc = g.document;
   const prevWin = g.window;
   const prevStorage = g.localStorage;
+  // Cleaned up in finally, so a failing assertion ends the test instead of leaving timers that hang node.
+  let unmount: (() => void) | undefined;
 
   g.localStorage = {
     getItem: () => null,
@@ -158,7 +162,7 @@ test('drill: quit confirmation modal has role="dialog", aria-modal="true", and a
     const data: SaveData = emptySave();
     let exited = false;
 
-    const unmount = mountDrill(
+    unmount = mountDrill(
       root as unknown as HTMLElement,
       view,
       data,
@@ -233,8 +237,20 @@ test('drill: quit confirmation modal has role="dialog", aria-modal="true", and a
     assert.equal(captionBtn.getAttribute('aria-keyshortcuts'), 'h H');
     assert.equal(quitDrillBtn.getAttribute('aria-keyshortcuts'), 'Escape');
 
-    unmount();
+    // Enter while "Continue Drill" has focus cancels the quit dialog and must not quit the drill.
+    for (const fn of [...(windowListeners.get('keydown') ?? [])]) {
+      fn({ type: 'keydown', key: 'Escape', preventDefault: () => {}, stopPropagation: () => {} } as unknown as Event);
+    }
+    const reopenedCancel = root.findAll((el) => el.tagName === 'BUTTON').find((b) => b.textContent === 'Continue Drill');
+    assert.ok(reopenedCancel, 'Continue Drill shown again');
+    assert.equal((g.document as { activeElement?: unknown }).activeElement, reopenedCancel, 'Continue Drill has focus');
+    for (const fn of [...(windowListeners.get('keydown') ?? [])]) {
+      fn({ type: 'keydown', key: 'Enter', preventDefault: () => {}, stopPropagation: () => {} } as unknown as Event);
+    }
+    assert.equal(root.find((el) => el.classList.contains('drill-confirm-overlay')), undefined);
+    assert.equal(exited, false, 'Enter on the focused Continue Drill must not quit');
   } finally {
+    unmount?.();
     g.document = prevDoc;
     g.window = prevWin;
     g.localStorage = prevStorage;
