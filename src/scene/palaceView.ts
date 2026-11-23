@@ -21,6 +21,7 @@ import { nearestFree } from './collide.ts';
 import {
   detectDeviceProfile,
   createFrameMonitor,
+  moodUpdateDue,
   type DeviceProfile,
   type FrameStats,
 } from './perf.ts';
@@ -344,9 +345,10 @@ export const createPalaceView: CreatePalaceView = (container: HTMLElement): Pala
       camera.position.y = EYE_HEIGHT;
     }
 
-    // 3. Update locus mood animations (culled beyond cullDistanceX for phone performance)
+    // 3. Update locus mood visuals; far loci skip only the pulsing highlight (see moodUpdateDue)
     for (const node of locusNodes) {
-      if (Math.abs(node.locus.pos[0] - camera.position.x) <= profile.cullDistanceX) {
+      const dx = node.locus.pos[0] - camera.position.x;
+      if (moodUpdateDue(node.mood, dx, profile.cullDistanceX)) {
         updateLocusMoodVisuals(node, elapsedTime);
       }
     }

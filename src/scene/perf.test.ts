@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   detectDeviceProfile,
   createFrameMonitor,
+  moodUpdateDue,
   type DeviceProfile,
 } from './perf.ts';
 
@@ -163,4 +165,20 @@ test('createFrameMonitor: dynamically adapts recommended pixel ratio under load'
   // Will not exceed profile maxPixelRatio
   const atCap = monitor.getRecommendedPixelRatio(1.0, profile);
   assert.equal(atCap, 1.0);
+});
+
+test("moodUpdateDue: far loci still get weak and normal colours; only far highlights are culled", () => {
+  const cull = 20;
+  assert.equal(moodUpdateDue("weak", 50, cull), true, "far weak locus must still be coloured");
+  assert.equal(moodUpdateDue("normal", 50, cull), true, "far normal locus must still reset its colour");
+  assert.equal(moodUpdateDue("highlight", 50, cull), false, "far highlight is culled");
+  assert.equal(moodUpdateDue("highlight", -50, cull), false, "culling uses the absolute distance");
+  assert.equal(moodUpdateDue("highlight", 10, cull), true, "near highlight pulses");
+  assert.equal(moodUpdateDue("highlight", 20, cull), true, "exactly at the cull distance still pulses");
+});
+
+test("palaceView: the mood loop asks moodUpdateDue, so far weak loci are not culled", () => {
+  // Source check, like the T7 audit: the WebGL loop itself cannot run in node.
+  const src = readFileSync(new URL("./palaceView.ts", import.meta.url), "utf8");
+  assert.match(src, /moodUpdateDue\(node\.mood,\s*dx,\s*profile\.cullDistanceX\)/);
 });

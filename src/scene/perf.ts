@@ -168,3 +168,11 @@ export function createFrameMonitor(
     },
   };
 }
+
+/**
+ * Whether a locus mood needs its visuals updated this frame. Far loci (beyond cullDistanceX) skip only the
+ * pulsing 'highlight': normal and weak colours are cheap and must still apply when the camera is far away.
+ */
+export function moodUpdateDue(mood: string, dx: number, cullDistanceX: number): boolean {
+  return mood !== 'highlight' || Math.abs(dx) <= cullDistanceX;
+}
