@@ -182,6 +182,8 @@ function setupMockDom() {
 
 test('drill: quit dialog Enter key confirms quit and calls onExit with null result', () => {
   const { pressKey, cleanup } = setupMockDom();
+  // Unmounted in finally: a failing assertion must not leave drill timers alive, which hung node.
+  let unmount: (() => void) | undefined;
   try {
     const root = new MockElement('div');
     const view = createPalaceView();
@@ -189,7 +191,7 @@ test('drill: quit dialog Enter key confirms quit and calls onExit with null resu
     let exited = false;
     let exitResult: DrillResult | null = 'not-called' as unknown as DrillResult;
 
-    const unmount = mountDrill(
+    unmount = mountDrill(
       root as unknown as HTMLElement,
       view,
       data,
@@ -211,9 +213,8 @@ test('drill: quit dialog Enter key confirms quit and calls onExit with null resu
     pressKey('Enter');
     assert.equal(exited, true, 'onExit should be called');
     assert.equal(exitResult, null, 'Result should be null when quitting');
-
-    unmount();
   } finally {
+    unmount?.();
     cleanup();
   }
 });
