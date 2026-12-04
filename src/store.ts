@@ -130,10 +130,15 @@ let onSaveError: (e: unknown) => void = () => {};
 /** The app shows a banner from here. Storage can throw (quota, private mode); play must go on. */
 export const setSaveErrorHandler = (cb: (e: unknown) => void) => void (onSaveError = cb);
 
+let onSaved: () => void = () => {};
+/** Cloud sync listens here. Called after every successful write; never throws into the caller. */
+export const setSaveListener = (cb: (() => void) | null) => void (onSaved = cb ?? (() => {}));
+
 /** Never throws. Returns false and calls the save-error handler when storage refuses the write. */
 export function save(data: SaveData, storage: Storage = localStorage): boolean {
   try {
     storage.setItem(KEY, JSON.stringify(data));
+    try { onSaved(); } catch { /* listener must not break saving */ }
     return true;
   } catch (e) {
     onSaveError(e);
