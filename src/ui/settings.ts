@@ -1,6 +1,7 @@
 import { save } from '../store.ts';
 import { applySettings, GLIDE_OPTIONS, sanitizeSettings } from '../settings.ts';
 import type { SaveData } from '../types.ts';
+import { buildCloudCard } from './cloudCard.ts';
 
 const GLIDE_LABELS = ['Instant', 'Fast', 'Normal', 'Slow'] as const;
 const STRENGTHS = ['new', 'fading', 'learning', 'solid', 'gilded'] as const;
@@ -83,6 +84,9 @@ export function mountSettings(root: HTMLElement, data: SaveData, onExit: (data: 
       preview.append(tile);
     }
     screen.append(preview);
+
+    const cloud = buildCloudCard();
+    if (cloud) screen.append(cloud);
 
     const back = document.createElement('button');
     back.type = 'button';

@@ -8,7 +8,10 @@ import './ui/onboarding.css';
 import { localDay } from './deck.ts';
 import { updateStreak } from './progress.ts';
 import { applySettings, sanitizeSettings } from './settings.ts';
-import { load, save, setSaveErrorHandler } from './store.ts';
+import { load, save, setSaveErrorHandler, setSaveListener } from './store.ts';
+import { captureAuthRedirect, cloudEnabled, loadSession } from './cloud/auth.ts';
+import { setCloudSync } from './cloud/runtime.ts';
+import { createSync } from './cloud/sync.ts';
 import { stopAll } from './sound.ts';
 import type { PalaceView, SaveData } from './types.ts';
 import { mountDrill } from './ui/drill.ts';
@@ -36,6 +39,27 @@ if (!hasProgress && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').
   data.settings.glideMs = 0;
 }
 data.settings = sanitizeSettings(data.settings);
+
+// Cloud save (optional): off when src/cloud/config.ts is empty. Local save stays the source of truth.
+if (cloudEnabled()) {
+  let applying = false;
+  const sync = createSync({
+    getLocal: () => data,
+    // Mutate in place so open screens keep seeing the same object.
+    setLocal: (merged) => {
+      applying = true;
+      try {
+        Object.assign(data, merged);
+        data.settings = sanitizeSettings(data.settings);
+        save(data);
+      } finally { applying = false; }
+    },
+  });
+  setCloudSync(sync);
+  setSaveListener(() => { if (!applying) sync.onLocalChange(); });
+  // Tokens leave the URL before anything else; then pull and merge once.
+  void captureAuthRedirect().then(() => { if (loadSession()) void sync.syncNow(); });
+}
 
 // The palace (three.js) is loaded on demand; null until its import finishes.
 let view: PalaceView | null = null;
