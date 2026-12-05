@@ -113,6 +113,7 @@
   align-items: flex-start;
   gap: 16px;
   width: 100%;
+  flex-wrap: wrap;
 }
 
 .drill-bottom-hud {
@@ -130,6 +131,8 @@
   border-radius: 8px;
   padding: 10px 14px;
   backdrop-filter: blur(8px);
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .drill-locus-title {
@@ -349,7 +352,8 @@
   border: 1px solid var(--border, #334155);
   border-radius: 8px;
   padding: 24px;
-  max-width: 400px;
+  max-width: min(400px, calc(100vw - 32px));
+  box-sizing: border-box;
   text-align: center;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
 }

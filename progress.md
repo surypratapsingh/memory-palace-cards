@@ -1,6 +1,14 @@
 # Progress Log
 Newest entry first. Each entry: Done / In progress / Next / Blockers.
 
+## 2026-12-05 - Lane C42 (Claude Sonnet 5.5): e2e journeys + bug bash on c42/mp-e2e-bugbash
+- Done: `e2e/journeys.spec.ts`, 7 journeys x 2 viewports (375x812, 1280x800): onboarding Watch three cards, I know the method, full memorize-then-recall round, quit dialog Enter (quits) and Escape (keeps drilling), settings toggles across reload, shadow walk; every screen checked for horizontal overflow; console errors fail every test (fixtures).
+- Bug found and fixed: at 375 px the drill HUD cards (memorize/recall) and the quit dialog were wider than the viewport (26 to 35 px horizontal overflow). Fix in `src/ui/drill.css` (top HUD wraps, cards and quit box capped to viewport). Regression test = the overflow checks; they failed before the fix, pass after.
+- Not a bug: "I know the method" saves nothing, so a reload shows onboarding again. This is the T11 spec (freshness = no drills and no SRS).
+- Evidence: `npm test` 521 pass, `npm run build` ok, `npm run budget` OK, full `npm run e2e` result in the commit message. Nothing pushed.
+- Next: Lead verifies with a planted fault (revert the drill.css hunk). Q1-FB code audit still open. Optional: persist skip if the owner wants it.
+- Blockers: none.
+
 ## 2026-11-10 - Lead (Claude Sonnet 5.5, lane C-MESH of Round 12): merges, Q1-AG triage, board
 - Done (local only, nothing pushed, nothing tagged): merged `h/real-fail-tests` (f6ec741, 5 real test gaps closed), T17 (6ce5301) and T22 (8694d58) with --no-ff; `npm test` 457, 472, 521 pass and `npm run build` ok after each, `npm run budget` OK. T17 changes `src/main.ts` (palace loading state): not browser-checked (no Playwright browser here).
 - Done: triaged `qa/AG-bugs.md` (imported; the `qa/Q1-AG` branch itself is stale against main and was not merged). AG-1 (S1, `applyResult` drops `journey`), AG-2 (S1, malformed drill crashes Home) and AG-3 (S2, Daily Deck mixes UTC and local day) confirmed; AG-4 and AG-5 rejected, reasons in `tasks/Q1-bug-bash.md`. Fix rows Q1-F1 to Q1-F3 added above R1 and to its Needs. Mesh score: AG 32, FB 66.
