@@ -7,6 +7,16 @@ import { imageFor, save } from '../store.ts';
 import type { CardId, DrillResult, PalaceView, SaveData } from '../types.ts';
 import { createCardPicker, type CardPickerInstance } from './cardPicker.ts';
 
+function isSecondaryButtonFocused(container: HTMLElement, primaryBtn: HTMLButtonElement): boolean {
+  const active = document.activeElement as HTMLElement | null;
+  if (!active || active === primaryBtn || active.tagName !== 'BUTTON') return false;
+  if (typeof container.contains === 'function') return container.contains(active);
+  for (let cur: HTMLElement | null = active; cur; cur = cur.parentElement) {
+    if (cur === container) return true;
+  }
+  return false;
+}
+
 export function mountDrill(
   root: HTMLElement,
   view: PalaceView,
@@ -127,7 +137,7 @@ export function mountDrill(
       if (e.key === 'Escape') {
         e.stopPropagation();
         closeConfirm();
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && !isSecondaryButtonFocused(box, quitBtn)) {
         e.stopPropagation();
         closeConfirm();
         onConfirm();
@@ -218,11 +228,13 @@ export function mountDrill(
       backBtn.type = 'button';
       backBtn.className = 'drill-btn';
       backBtn.textContent = 'Back';
+      backBtn.setAttribute('aria-keyshortcuts', 'Escape');
 
       const startBtn = document.createElement('button');
       startBtn.type = 'button';
       startBtn.className = 'drill-btn primary';
       startBtn.textContent = 'Start Memorizing';
+      startBtn.setAttribute('aria-keyshortcuts', 'Space Enter');
 
       btnRow.appendChild(backBtn);
       btnRow.appendChild(startBtn);
@@ -235,7 +247,7 @@ export function mountDrill(
       };
 
       const onKeyDown = (e: KeyboardEvent) => {
-        if (e.key === ' ' || e.key === 'Enter') {
+        if ((e.key === ' ' || e.key === 'Enter') && !isSecondaryButtonFocused(panel, startBtn)) {
           e.preventDefault();
           toMemorize();
         } else if (e.key === 'Escape') {
@@ -288,10 +300,13 @@ export function mountDrill(
 
       const locusTitle = document.createElement('div');
       locusTitle.className = 'drill-locus-title';
+      locusTitle.setAttribute('role', 'status');
+      locusTitle.setAttribute('aria-live', 'polite');
       locusTitle.textContent = 'Locus';
 
       const captionBox = document.createElement('div');
       captionBox.className = 'drill-caption-box';
+      captionBox.setAttribute('aria-live', 'polite');
       captionBox.style.display = 'none';
 
       locusCard.appendChild(locusBadge);
@@ -456,13 +471,13 @@ export function mountDrill(
 
       const onKeyDown = (e: KeyboardEvent) => {
         if (isConfirmingQuit) return;
-        if (e.key === 'ArrowRight' || e.key === ' ') {
+        if (e.key === 'ArrowRight' || (e.key === ' ' && !isSecondaryButtonFocused(overlay, nextBtn))) {
           e.preventDefault();
           nextStep();
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
           prevStep();
-        } else if (e.key === 'Enter') {
+        } else if (e.key === 'Enter' && !isSecondaryButtonFocused(overlay, nextBtn)) {
           e.preventDefault();
           if (currentStep === n - 1) {
             finishMemorize();
@@ -523,6 +538,8 @@ export function mountDrill(
 
       const locusTitle = document.createElement('div');
       locusTitle.className = 'drill-locus-title';
+      locusTitle.setAttribute('role', 'status');
+      locusTitle.setAttribute('aria-live', 'polite');
       locusTitle.textContent = 'Recall Locus';
 
       locusCard.appendChild(locusBadge);
@@ -568,6 +585,8 @@ export function mountDrill(
 
       const pendingPill = document.createElement('span');
       pendingPill.className = 'pending-rank-pill';
+      pendingPill.setAttribute('role', 'status');
+      pendingPill.setAttribute('aria-live', 'polite');
       pendingPill.textContent = 'Rank: _';
 
       promptDiv.appendChild(promptText);
@@ -851,7 +870,7 @@ export function mountDrill(
 
       const thead = document.createElement('thead');
       const headerRow = document.createElement('tr');
-      for (const col of ['#', 'Locus', 'Target', 'Recalled', '']) {
+      for (const col of ['#', 'Locus', 'Target', 'Recalled', 'Result']) {
         const th = document.createElement('th');
         th.textContent = col;
         headerRow.appendChild(th);
@@ -900,6 +919,7 @@ export function mountDrill(
         // Status check/cross
         const tdStatus = document.createElement('td');
         tdStatus.className = isRight ? 'status-check' : 'status-cross';
+        tdStatus.setAttribute('aria-label', isRight ? 'Correct' : 'Missed');
         tdStatus.textContent = isRight ? '✓' : '✗';
         row.appendChild(tdStatus);
 
@@ -958,7 +978,7 @@ export function mountDrill(
       };
 
       const onKeyDown = (e: KeyboardEvent) => {
-        if (e.key === ' ' || e.key === 'Enter') {
+        if ((e.key === ' ' || e.key === 'Enter') && !isSecondaryButtonFocused(panel, againBtn)) {
           e.preventDefault();
           doAgain();
         } else if (e.key === 'Escape') {
@@ -1005,11 +1025,13 @@ export function mountDrill(
       backBtn.type = 'button';
       backBtn.className = 'drill-btn';
       backBtn.textContent = 'Back';
+      backBtn.setAttribute('aria-keyshortcuts', 'Escape');
 
       const playBtn = document.createElement('button');
       playBtn.type = 'button';
       playBtn.className = 'drill-btn primary';
       playBtn.textContent = 'Play anyway';
+      playBtn.setAttribute('aria-keyshortcuts', 'Space Enter');
 
       btnRow.appendChild(backBtn);
       btnRow.appendChild(playBtn);
@@ -1028,7 +1050,7 @@ export function mountDrill(
       };
 
       const onKeyDown = (e: KeyboardEvent) => {
-        if (e.key === ' ' || e.key === 'Enter') {
+        if ((e.key === ' ' || e.key === 'Enter') && !isSecondaryButtonFocused(panel, playBtn)) {
           e.preventDefault();
           doProceed();
         } else if (e.key === 'Escape') {
