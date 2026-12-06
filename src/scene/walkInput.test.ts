@@ -165,3 +165,16 @@ test('9. opposing angled contact normals lock corner velocity to [0, 0]', () => 
   assert.equal(next.vx, 0);
   assert.equal(next.vz, 0);
 });
+
+test('10. braking from RUN_SPEED decelerates at max(ACCEL, RUN_SPEED / STOP_TIME) per step', () => {
+  const start: WalkState = { x: 7, z: 7, vx: 0, vz: -RUN_SPEED };
+  const dt = 0.02;
+  const next = stepWalk(start, NO_KEYS, 0, dt, []);
+  const speed = Math.hypot(next.vx, next.vz);
+  const expectedBrake = Math.max(ACCEL, RUN_SPEED / STOP_TIME);
+
+  assert.ok(
+    Math.abs((RUN_SPEED - speed) - expectedBrake * dt) < 1e-9,
+    `Expected decel ${expectedBrake * dt}, got ${RUN_SPEED - speed}`,
+  );
+});
