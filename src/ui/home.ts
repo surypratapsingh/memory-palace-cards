@@ -11,7 +11,6 @@ import { isDue, strength } from '../srs.ts';
 import { DECK, LADDER, cardLabel, localDay, score } from '../deck.ts';
 import { exportJson, importJson } from '../store.ts';
 import { sparklinePath } from './sparkline.ts';
-import './home.css';
 
 export interface HomeActions {
   train(): void;
@@ -47,6 +46,7 @@ export function mountHome(
 
   // Render ghosts and refresh once a minute
   let ghostInterval: ReturnType<typeof setInterval> | null = null;
+  let copyTimeout: ReturnType<typeof setTimeout> | null = null;
   if (view) {
     const renderGhosts = () => {
       view.clearCards();
@@ -99,6 +99,10 @@ export function mountHome(
   const streakPill = document.createElement('div');
   streakPill.className = 'home-streak-pill';
   streakPill.textContent = `🔥 ${data.streak.count} · ❄️ ${data.streak.freezes}`;
+  streakPill.setAttribute(
+    'aria-label',
+    `Streak: ${data.streak.count} days, ${data.streak.freezes} freezes`,
+  );
   headerRight.appendChild(streakPill);
 
   const settingsBtn = document.createElement('button');
@@ -192,7 +196,9 @@ export function mountHome(
         if (navigator.clipboard) {
           navigator.clipboard.writeText(shareContent).then(() => {
             copyBtn.textContent = 'Copied!';
-            setTimeout(() => {
+            if (copyTimeout !== null) clearTimeout(copyTimeout);
+            copyTimeout = setTimeout(() => {
+              copyTimeout = null;
               copyBtn.textContent = 'Copy Result';
             }, 2000);
           });
@@ -323,6 +329,7 @@ export function mountHome(
       const sc = score(d.sequence, d.answers);
       return sc.total > 0 ? sc.correct / sc.total : 0;
     });
+    const latestAcc = accuracies.length > 0 ? (accuracies[accuracies.length - 1] * 100).toFixed(0) : '0';
 
     const sparkBox = document.createElement('div');
     sparkBox.className = 'sparkline-box';
@@ -334,6 +341,11 @@ export function mountHome(
     svg.setAttribute('width', String(svgW));
     svg.setAttribute('height', String(svgH));
     svg.setAttribute('class', 'sparkline-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute(
+      'aria-label',
+      `Accuracy trend over last ${last20.length} drills: latest ${latestAcc}%`,
+    );
 
     const pathData = sparklinePath(accuracies, svgW, svgH);
     if (pathData) {
@@ -350,7 +362,6 @@ export function mountHome(
 
     const sparkStats = document.createElement('div');
     sparkStats.className = 'sparkline-stats';
-    const latestAcc = accuracies.length > 0 ? (accuracies[accuracies.length - 1] * 100).toFixed(0) : '0';
     sparkStats.textContent = `Accuracy (last ${last20.length} drills): ${latestAcc}%`;
     sparkBox.appendChild(sparkStats);
 
@@ -400,6 +411,7 @@ export function mountHome(
         const lockIcon = document.createElement('span');
         lockIcon.textContent = '🔒';
         lockIcon.setAttribute('title', 'Locked');
+        lockIcon.setAttribute('aria-hidden', 'true');
         itemHeader.appendChild(lockIcon);
       }
       item.appendChild(itemHeader);
@@ -524,6 +536,10 @@ export function mountHome(
     if (ghostInterval !== null) {
       clearInterval(ghostInterval);
       ghostInterval = null;
+    }
+    if (copyTimeout !== null) {
+      clearTimeout(copyTimeout);
+      copyTimeout = null;
     }
 
     if (view) {

@@ -1,3 +1,4 @@
+import './home.css';
 import { mountHome } from './home.ts';
 import { emptySave } from '../store.ts';
 import { DECK, LADDER, deal, localDay } from '../deck.ts';
