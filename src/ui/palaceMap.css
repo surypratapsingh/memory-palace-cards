@@ -43,6 +43,12 @@
   outline: none;
 }
 
+.map-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+}
+
 .map-locus[tabindex='0'] {
   cursor: pointer;
 }
@@ -54,6 +60,11 @@
 .map-locus[tabindex='0']:focus-visible .map-dot {
   stroke: var(--accent, #38bdf8);
   stroke-width: 0.22;
+}
+
+.map-locus[tabindex='0']:focus-visible .map-hit {
+  stroke: var(--accent, #38bdf8);
+  stroke-width: 0.14;
 }
 
 .map-highlight-ring {

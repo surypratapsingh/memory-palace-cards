@@ -273,3 +273,22 @@ test('5. Heat values outside 0..1 or NaN clamp properly or show neutral', () => 
   assert.equal(loci[2].getAttribute('data-heat'), 'neutral');
   assert.equal(loci[3].getAttribute('data-heat'), 'neutral');
 });
+
+test('6. Pickable loci expose expanded .map-hit touch targets and focus ring styling', () => {
+  const map = palaceMap();
+  const root = map.element as unknown as MockSVGElement;
+  const hit0 = root.querySelectorAll('.map-hit')[0];
+  assert.ok(hit0, 'Expected .map-hit circle on each locus');
+  assert.equal(Number(hit0.getAttribute('r')), 0.95);
+  assert.equal(hit0.style.display, 'none');
+
+  map.update({ onPick: () => {} });
+  assert.equal(hit0.style.display, '');
+
+  map.update({});
+  assert.equal(hit0.style.display, 'none');
+
+  const css = readFileSync(resolve(import.meta.dirname, 'palaceMap.css'), 'utf8');
+  assert.match(css, /\.map-hit\s*\{[^}]*fill:\s*transparent/);
+  assert.match(css, /:focus-visible\s+\.map-hit/);
+});

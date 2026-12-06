@@ -44,6 +44,7 @@ function getMarkerSymbol(level: HeatLevel): string {
 
 interface LocusElements {
   group: SVGGElement;
+  hit: SVGCircleElement;
   dot: SVGCircleElement;
   ring: SVGCircleElement;
   numText: SVGTextElement;
@@ -146,6 +147,15 @@ export function palaceMap(initialOpts: PalaceMapOptions = {}): PalaceMapInstance
     g.setAttribute('data-index', String(i));
     g.setAttribute('data-heat', 'neutral');
 
+    // Expanded transparent touch/click target when pickable
+    const hit = document.createElementNS(SVG_NS, 'circle');
+    hit.setAttribute('class', 'map-hit');
+    hit.setAttribute('cx', String(lx));
+    hit.setAttribute('cy', String(lz));
+    hit.setAttribute('r', '0.95');
+    hit.style.display = 'none';
+    g.appendChild(hit);
+
     // Ring for highlight ("you are here")
     const ring = document.createElementNS(SVG_NS, 'circle');
     ring.setAttribute('class', 'map-highlight-ring');
@@ -187,6 +197,7 @@ export function palaceMap(initialOpts: PalaceMapOptions = {}): PalaceMapInstance
 
     locusElements.push({
       group: g,
+      hit,
       dot,
       ring,
       numText: num,
@@ -240,6 +251,7 @@ export function palaceMap(initialOpts: PalaceMapOptions = {}): PalaceMapInstance
 
       // Pickable / Accessibility
       detachListeners(item);
+      item.hit.style.display = onPick ? '' : 'none';
 
       if (onPick) {
         item.group.setAttribute('role', 'button');
