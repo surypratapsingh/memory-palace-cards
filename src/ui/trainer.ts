@@ -161,6 +161,13 @@ export function mountTrainer(root: HTMLElement, data: SaveData, onExit: (data: S
     shell.append(buttons);
   }
 
+  function revealCard(): void {
+    if (screen !== 'recall' || !current) return;
+    screen = 'reveal';
+    play('flip', data.settings.sound);
+    render();
+  }
+
   function render(): void {
     shell.replaceChildren();
     shell.append(renderOverview());
@@ -178,6 +185,7 @@ export function mountTrainer(root: HTMLElement, data: SaveData, onExit: (data: S
       const back = document.createElement('button');
       back.type = 'button';
       back.textContent = 'Back';
+      back.setAttribute('aria-keyshortcuts', 'Escape');
       back.addEventListener('click', exit);
       shell.append(title, summary, back);
       return;
@@ -200,63 +208,68 @@ export function mountTrainer(root: HTMLElement, data: SaveData, onExit: (data: S
         render();
       });
       shell.append(back);
-      return;
+    } else if (current) {
+      shell.append(cardFace(current.card));
+
+      if (screen === 'learn') {
+        const heading = document.createElement('h1');
+        heading.textContent = 'Learn this image';
+        shell.append(heading);
+        addImageDisplay(current.card, true);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'trainer-image-input';
+        input.setAttribute('aria-label', 'Make it yours');
+        input.placeholder = 'Make it yours';
+        input.value = imageFor(data, current.card);
+        input.addEventListener('input', () => updateImage(current!.card, input.value));
+        shell.append(input);
+        const gotIt = document.createElement('button');
+        gotIt.type = 'button';
+        gotIt.textContent = 'Got it';
+        gotIt.setAttribute('aria-keyshortcuts', 'Enter Space');
+        gotIt.addEventListener('click', completeLearn);
+        shell.append(gotIt);
+      } else if (screen === 'recall') {
+        const hint = document.createElement('p');
+        hint.textContent = 'Recall the image, then press Space to reveal.';
+        const revealBtn = document.createElement('button');
+        revealBtn.type = 'button';
+        revealBtn.className = 'trainer-reveal-btn';
+        revealBtn.textContent = 'Reveal (Space)';
+        revealBtn.setAttribute('aria-keyshortcuts', 'Space');
+        revealBtn.addEventListener('click', revealCard);
+        shell.append(hint, revealBtn);
+      } else if (screen === 'reveal') {
+        addImageDisplay(current.card, true);
+        addRateButtons();
+      } else if (screen === 'reforge') {
+        const prompt = document.createElement('label');
+        prompt.textContent = "This image isn't sticking. Make it stranger:";
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'trainer-reforge-input';
+        input.setAttribute('aria-label', 'Make the image stranger');
+        input.value = imageFor(data, current.card);
+        input.addEventListener('input', () => updateImage(current!.card, input.value));
+        prompt.append(input);
+        shell.append(prompt);
+        const saveButton = document.createElement('button');
+        saveButton.type = 'button';
+        saveButton.textContent = 'Save image';
+        saveButton.setAttribute('aria-keyshortcuts', 'Enter');
+        saveButton.addEventListener('click', saveReforge);
+        shell.append(saveButton);
+      }
     }
 
-    if (!current) return;
-    shell.append(cardFace(current.card));
-
-    if (screen === 'learn') {
-      const heading = document.createElement('h1');
-      heading.textContent = 'Learn this image';
-      shell.append(heading);
-      addImageDisplay(current.card, true);
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'trainer-image-input';
-      input.setAttribute('aria-label', 'Make it yours');
-      input.placeholder = 'Make it yours';
-      input.value = imageFor(data, current.card);
-      input.addEventListener('input', () => updateImage(current!.card, input.value));
-      shell.append(input);
-      const gotIt = document.createElement('button');
-      gotIt.type = 'button';
-      gotIt.textContent = 'Got it';
-      gotIt.addEventListener('click', completeLearn);
-      shell.append(gotIt);
-      return;
-    }
-
-    if (screen === 'recall') {
-      const hint = document.createElement('p');
-      hint.textContent = 'Recall the image, then press Space to reveal.';
-      shell.append(hint);
-      return;
-    }
-
-    if (screen === 'reveal') {
-      addImageDisplay(current.card, true);
-      addRateButtons();
-      return;
-    }
-
-    if (screen === 'reforge') {
-      const prompt = document.createElement('label');
-      prompt.textContent = "This image isn't sticking. Make it stranger:";
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'trainer-reforge-input';
-      input.setAttribute('aria-label', 'Make the image stranger');
-      input.value = imageFor(data, current.card);
-      input.addEventListener('input', () => updateImage(current!.card, input.value));
-      prompt.append(input);
-      shell.append(prompt);
-      const saveButton = document.createElement('button');
-      saveButton.type = 'button';
-      saveButton.textContent = 'Save image';
-      saveButton.addEventListener('click', saveReforge);
-      shell.append(saveButton);
-    }
+    const exitBtn = document.createElement('button');
+    exitBtn.type = 'button';
+    exitBtn.className = 'trainer-exit-btn';
+    exitBtn.textContent = 'Back [Esc]';
+    exitBtn.setAttribute('aria-keyshortcuts', 'Escape');
+    exitBtn.addEventListener('click', exit);
+    shell.append(exitBtn);
   }
 
   function exit(): void {
@@ -289,9 +302,7 @@ export function mountTrainer(root: HTMLElement, data: SaveData, onExit: (data: S
       completeLearn();
     } else if (screen === 'recall' && event.key === ' ') {
       event.preventDefault();
-      screen = 'reveal';
-      play('flip', data.settings.sound);
-      render();
+      revealCard();
     } else if (screen === 'reveal' && ['1', '2', '3', '4'].includes(event.key)) {
       event.preventDefault();
       rate(Number(event.key) as Grade);
