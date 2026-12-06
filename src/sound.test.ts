@@ -259,3 +259,54 @@ test('7. with globalThis.AudioContext undefined, every function runs without thr
     stopAll();
   });
 });
+
+test('8. ambience crossfades between rooms, stopping the previous pad oscillators', () => {
+  ambience('Library', true);
+  const firstOscs = [...FakeAudioContext.oscillators];
+  assert.ok(firstOscs.length > 0);
+
+  ambience('Kitchen', true);
+  for (const osc of firstOscs) {
+    assert.equal(osc.stopped, true);
+  }
+  const secondOscs = FakeAudioContext.oscillators.slice(firstOscs.length);
+  assert.ok(secondOscs.length > 0);
+  for (const osc of secondOscs) {
+    assert.equal(osc.stopped, false);
+  }
+});
+
+test('9. stopAll disconnects each pad node once and handles double stopAll safely', () => {
+  ambience('Greenhouse', true);
+  const nodes = [...FakeAudioContext.allNodes];
+  assert.ok(nodes.length > 0);
+
+  stopAll();
+  for (const node of nodes) {
+    assert.equal(node.disconnected, 1);
+  }
+
+  assert.doesNotThrow(() => stopAll());
+});
+
+test('10. suspended AudioContext resume() and close() rejections never cause unhandledRejection', async () => {
+  const rejections: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    rejections.push(reason);
+  };
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    play('flip', true);
+    const currentCtx = FakeAudioContext.instances[0];
+    currentCtx.state = 'suspended';
+    currentCtx.resume = () => Promise.reject(new Error('Autoplay blocked'));
+    currentCtx.close = () => Promise.reject(new Error('Close failed'));
+
+    play('correct', true);
+    stopAll();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(rejections.length, 0);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+});

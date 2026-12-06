@@ -18,7 +18,7 @@ let activePad: ActivePad | null = null;
 function ensureContext(): { ctx: AudioContext; master: GainNode } | null {
   if (ctx && master) {
     if (ctx.state === 'suspended') {
-      void ctx.resume();
+      void Promise.resolve(ctx.resume()).catch(() => {});
     }
     return { ctx, master };
   }
@@ -189,11 +189,20 @@ function fadeOutPad(pad: ActivePad, audioCtx: AudioContext, immediate: boolean):
   pad.gain.gain.setValueAtTime(pad.gain.gain.value, now);
   pad.gain.gain.linearRampToValueAtTime(0, stopTime);
 
+  let disconnected = false;
+  const disconnectOnce = () => {
+    if (disconnected) {
+      return;
+    }
+    disconnected = true;
+    disconnectAll(pad.nodes);
+  };
+
   let remaining = pad.oscillators.length;
   const onOscEnded = () => {
     remaining -= 1;
     if (remaining <= 0) {
-      disconnectAll(pad.nodes);
+      disconnectOnce();
     }
   };
 
@@ -203,7 +212,7 @@ function fadeOutPad(pad: ActivePad, audioCtx: AudioContext, immediate: boolean):
   }
 
   if (immediate) {
-    disconnectAll(pad.nodes);
+    disconnectOnce();
   }
 }
 
@@ -305,5 +314,5 @@ export function stopAll(): void {
   }
   const current = ctx;
   ctx = null;
-  void current.close();
+  void Promise.resolve(current.close()).catch(() => {});
 }
