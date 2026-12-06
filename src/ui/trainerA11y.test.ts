@@ -198,7 +198,29 @@ test('trainer: reforge Save image and end Back expose aria-keyshortcuts and mid-
     saveBtn.click();
     const backRecall = t.root.findByText('Back [Esc]');
     assert.ok(backRecall, 'Recall screen must also include Back [Esc] button');
+    assert.equal(backRecall.getAttribute('aria-keyshortcuts'), 'Escape');
     backRecall.click();
+    assert.equal(t.exits.length, 1);
+  } finally {
+    t.restore();
+  }
+});
+
+test('trainer: end screen Back button exposes aria-keyshortcuts=Escape and exits cleanly', () => {
+  const data = emptySave();
+  for (const card of DECK) {
+    const s = newSrs(new Date('2025-01-01T00:00:00Z'));
+    s.due = new Date('2099-01-01T00:00:00Z');
+    data.srs[card] = s;
+  }
+
+  const t = setupTrainer(data);
+  try {
+    const endBack = t.root.findByText('Back');
+    assert.ok(endBack, 'End screen must include Back button');
+    assert.equal(endBack.getAttribute('aria-keyshortcuts'), 'Escape');
+
+    endBack.click();
     assert.equal(t.exits.length, 1);
   } finally {
     t.restore();
