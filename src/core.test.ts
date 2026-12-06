@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CARD_IMAGES } from './data/cardImages.ts';
 import { DECK, cardLabel, deal, isCardId, localDay, score } from './deck.ts';
 import { Rating, isDue, newSrs, recall, review, strength } from './srs.ts';
-import { emptySave, importJson, load, save, setSaveErrorHandler } from './store.ts';
+import { emptySave, imageFor, importJson, load, save, setSaveErrorHandler } from './store.ts';
 import type { SaveData } from './types.ts';
 
 const fakeStorage = () => {
@@ -76,6 +76,38 @@ test('store: round trip, corrupt save kept, bad import rejected', () => {
   const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
   assert.equal(save(d, full), false, 'save never throws');
   assert.ok(err instanceof Error);
+});
+
+test('store: parse validates streak fields, optional sections, and imageFor fallbacks', () => {
+  const base = { version: 1, srs: {}, drills: [] };
+  const badStreaks = [
+    { ...base, streak: null },
+    { ...base, streak: [] },
+    { ...base, streak: { lastDay: 123, count: 0, freezes: 0 } },
+    { ...base, streak: { lastDay: '', count: '1', freezes: 0 } },
+    { ...base, streak: { lastDay: '', count: 0, freezes: false } },
+    { ...base, images: null },
+    { ...base, locusStats: [] },
+    { ...base, settings: null },
+    { ...base, journey: null },
+  ];
+  for (const payload of badStreaks) {
+    assert.throws(() => importJson(JSON.stringify(payload)), /Not a memory palace save file/);
+  }
+
+  // Corrupt streak field in storage triggers backup and fresh save fallback
+  const st = fakeStorage();
+  const badStreakJson = JSON.stringify({ ...base, streak: { lastDay: 42, count: 0, freezes: 0 } });
+  st.setItem('memory-palace/v1', badStreakJson);
+  assert.deepEqual(load(st), emptySave());
+  assert.equal(st.m.get('memory-palace/v1/corrupt'), badStreakJson);
+
+  // imageFor falls back from user override -> default -> unknown id
+  const data = emptySave();
+  data.images.AS = 'Custom rocket';
+  assert.equal(imageFor(data, 'AS'), 'Custom rocket');
+  assert.equal(imageFor(data, '2S'), CARD_IMAGES.find((c) => c.card === '2S')?.image);
+  assert.equal(imageFor(data, 'UNKNOWN' as never), 'UNKNOWN');
 });
 
 test('card images are well formed', () => {

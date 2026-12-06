@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LOCI, ROOMS } from './data/palace.ts';
 import { DECK } from './deck.ts';
-import { grade, journeyQueue, journeyQuestion, journeyStrength, choices } from './journey.ts';
+import { choices, grade, journeyQuestion, journeyQueue, journeyStrength, question, type JourneyQuestion } from './journey.ts';
 import { emptySave, exportJson, importJson } from './store.ts';
 import { newSrs, Rating, review } from './srs.ts';
 import type { CardId, SaveData, SrsState } from './types.ts';
@@ -171,4 +171,58 @@ test('room data is a contiguous route partition used by queue progression', () =
   }
   assert.equal(DECK.length, 52);
   assert.equal(LOCI.length, 52);
+});
+
+test('journeyStrength falls back to all new loci for invalid or non-Date inputs', () => {
+  const save = saveWithJourney({
+    0: trained(0, 1),
+    1: trained(1, 8),
+  });
+  const expected = { new: LOCI.length, fading: 0, learning: 0, solid: 0, gilded: 0 };
+  assert.deepEqual(journeyStrength(save, new Date(Number.NaN)), expected);
+  assert.deepEqual(journeyStrength(save, '2026-10-23' as unknown as Date), expected);
+});
+
+test('journey validation branches handle malformed journey entries, queue caps, invalid inputs, and bad grade durations', () => {
+  // Non-object / array journey and corrupt SrsState sub-fields (reps < 0, NaN, bad last_review)
+  const arrayJourneySave = { ...emptySave(), journey: [] } as unknown as SaveData;
+  assert.deepEqual(journeyQueue(arrayJourneySave, NOW, 'arr'), [0, 1, 2, 3, 4]);
+
+  const corruptFields = {
+    0: null,
+    1: { ...newSrs(NOW), reps: -1 },
+    2: { ...newSrs(NOW), stability: Number.NaN },
+    3: { ...newSrs(NOW), last_review: 'not-a-date' },
+  } as unknown as Partial<Record<number, SrsState>>;
+  assert.deepEqual(journeyQueue(saveWithJourney(corruptFields), NOW, 'corrupt-fields'), [0, 1, 2, 3, 4]);
+
+  // All 52 loci introduced with fewer due items than size returns only the due items
+  const allTrained: Partial<Record<number, SrsState>> = {};
+  for (let i = 0; i < LOCI.length; i++) {
+    allTrained[i] = dueState(i < 2 ? '2026-10-20T00:00:00.000Z' : '2099-01-01T00:00:00.000Z');
+  }
+  assert.deepEqual(journeyQueue(saveWithJourney(allTrained), NOW, 'all-introduced', 10), [0, 1]);
+
+  // Non-finite size and non-Date now
+  assert.deepEqual(journeyQueue(emptySave(), NOW, 'nan-size', Number.NaN), []);
+  assert.deepEqual(journeyQueue(emptySave(), '2026-10-23' as unknown as Date, 'str-now'), []);
+  assert.equal(journeyQueue(emptySave(), NOW, 'float-size', 2.9).length, 2);
+
+  // journeyQuestion / question alias and choices reject invalid inputs
+  assert.equal(journeyQuestion(emptySave(), -1, 'bad'), null);
+  assert.equal(journeyQuestion(emptySave(), 52, 'bad'), null);
+  assert.equal(journeyQuestion(emptySave(), 1.5, 'bad'), null);
+  assert.deepEqual(question(emptySave(), 0, 'alias'), journeyQuestion(emptySave(), 0, 'alias'));
+  assert.deepEqual(choices(null as unknown as JourneyQuestion, 'bad'), []);
+  assert.deepEqual(choices({ locus: -1, kind: 'next', prompt: '', answer: 0, room: 'Library' }, 'bad'), []);
+  assert.deepEqual(choices({ locus: 0, kind: 'next', prompt: '', answer: 99, room: 'Library' }, 'bad'), []);
+
+  // grade rejects fractional/non-Date inputs and maps negative/NaN ms to Hard (not Good)
+  const base = emptySave();
+  assert.equal(grade(base, 1.5, true, 1000, NOW), base);
+  assert.equal(grade(base, 0, true, 1000, 'bad' as unknown as Date), base);
+  const goodDiff = grade(base, 0, true, 1000, NOW).journey![0]!.difficulty;
+  const nanMsDiff = grade(base, 0, true, Number.NaN, NOW).journey![0]!.difficulty;
+  const negMsDiff = grade(base, 0, true, -50, NOW).journey![0]!.difficulty;
+  assert.ok(nanMsDiff > goodDiff && negMsDiff > goodDiff);
 });
