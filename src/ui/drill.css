@@ -88,13 +88,13 @@
 }
 
 .drill-btn.primary {
-  background: #0284c7;
+  background: #0369a1;
   border-color: #38bdf8;
   color: #fff;
 }
 
-.drill-btn.primary:hover {
-  background: #0369a1;
+.drill-btn.primary:hover, .drill-btn.primary:focus-visible {
+  background: #075985;
 }
 
 .drill-btn.danger {
