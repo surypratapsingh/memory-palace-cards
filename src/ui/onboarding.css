@@ -127,7 +127,7 @@
   font-size: 1.05rem;
   font-weight: 600;
   color: #fff;
-  background: #0284c7;
+  background: #0369a1;
   border: 1px solid #38bdf8;
   border-radius: 8px;
   padding: 12px 28px;
@@ -138,7 +138,7 @@
 
 .onboarding-btn:hover,
 .onboarding-btn:focus-visible {
-  background: #0369a1;
+  background: #075985;
   border-color: #7dd3fc;
   box-shadow: 0 6px 16px rgba(2, 132, 199, 0.6);
 }
