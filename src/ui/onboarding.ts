@@ -93,11 +93,13 @@ export function mountOnboarding(
     startBtn.type = 'button';
     startBtn.className = 'onboarding-btn primary';
     startBtn.textContent = 'Watch three cards';
+    startBtn.setAttribute?.('aria-keyshortcuts', 'Enter Space');
 
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
     skipBtn.className = 'onboarding-skip-link';
     skipBtn.textContent = 'I know the method';
+    skipBtn.setAttribute?.('aria-keyshortcuts', 'Escape');
 
     btnRow.appendChild(startBtn);
     btnRow.appendChild(skipBtn);
@@ -190,11 +192,21 @@ export function mountOnboarding(
       hudCard.appendChild(locusTitle);
       hudCard.appendChild(captionText);
       topHud.appendChild(hudCard);
+
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'onboarding-skip-link onboarding-interactive';
+      skipBtn.textContent = 'Skip [Esc]';
+      skipBtn.setAttribute?.('aria-keyshortcuts', 'Escape');
+      topHud.appendChild(skipBtn);
+
       overlay.appendChild(topHud);
 
       // Center instruction banner
       const banner = document.createElement('div');
       banner.className = 'onboarding-instruction-banner';
+      banner.setAttribute?.('role', 'status');
+      banner.setAttribute?.('aria-live', 'polite');
       if (idx === 0) {
         banner.textContent = 'See the image AT the object. Make it big and strange.';
       } else {
@@ -210,6 +222,7 @@ export function mountOnboarding(
       nextBtn.type = 'button';
       nextBtn.className = 'onboarding-btn primary';
       nextBtn.textContent = idx === 2 ? 'Test Recall [Space] →' : 'Next [Space] →';
+      nextBtn.setAttribute?.('aria-keyshortcuts', 'Space Enter ArrowRight');
 
       bottomHud.appendChild(nextBtn);
       overlay.appendChild(bottomHud);
@@ -224,6 +237,11 @@ export function mountOnboarding(
         }
       };
 
+      const skipAction = () => {
+        window.removeEventListener('keydown', onKeyDown);
+        leave();
+      };
+
       const onKeyDown = (e: KeyboardEvent) => {
         if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
           e.preventDefault();
@@ -231,8 +249,7 @@ export function mountOnboarding(
           nextAction();
         } else if (e.key === 'Escape') {
           e.preventDefault();
-          window.removeEventListener('keydown', onKeyDown);
-          leave();
+          skipAction();
         }
       };
 
@@ -241,9 +258,11 @@ export function mountOnboarding(
         window.removeEventListener('keydown', onKeyDown);
         nextAction();
       });
+      skipBtn.addEventListener('click', skipAction);
 
       currentPhaseCleanup = () => {
         window.removeEventListener('keydown', onKeyDown);
+        skipBtn.removeEventListener('click', skipAction);
         clearOverlay();
       };
     }
@@ -291,6 +310,14 @@ export function mountOnboarding(
     hudCard.appendChild(badge);
     hudCard.appendChild(locusTitle);
     topHud.appendChild(hudCard);
+
+    const skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.className = 'onboarding-skip-link onboarding-interactive';
+    skipBtn.textContent = 'Skip [Esc]';
+    skipBtn.setAttribute?.('aria-keyshortcuts', 'Escape');
+    topHud.appendChild(skipBtn);
+
     overlay.appendChild(topHud);
 
     // Card Picker Panel
@@ -305,6 +332,7 @@ export function mountOnboarding(
     pendingPill.style.fontSize = '0.9rem';
     pendingPill.style.fontWeight = '600';
     pendingPill.style.color = 'var(--text, #f8fafc)';
+    pendingPill.setAttribute?.('aria-live', 'polite');
     pendingPill.textContent = 'Type Rank (A, 2-9, 0, J, Q, K) then Suit (S, H, D, C) or click card:';
 
     pickerPanel.appendChild(promptText);
@@ -353,14 +381,18 @@ export function mountOnboarding(
       picker?.update({ usedCards, pendingRank });
     }
 
+    const skipRecall = () => {
+      if (currentPhaseCleanup) {
+        currentPhaseCleanup();
+        currentPhaseCleanup = null;
+      }
+      leave();
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (currentPhaseCleanup) {
-          currentPhaseCleanup();
-          currentPhaseCleanup = null;
-        }
-        leave();
+        skipRecall();
         return;
       }
 
@@ -385,10 +417,12 @@ export function mountOnboarding(
     };
 
     window.addEventListener('keydown', onKeyDown);
+    skipBtn.addEventListener('click', skipRecall);
     updateRecallStep();
 
     currentPhaseCleanup = () => {
       window.removeEventListener('keydown', onKeyDown);
+      skipBtn.removeEventListener('click', skipRecall);
       picker?.destroy();
       clearOverlay();
     };

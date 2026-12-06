@@ -161,6 +161,17 @@
   color: var(--text, #f8fafc);
 }
 
+.onboarding-top-hud .onboarding-skip-link {
+  background: rgba(17, 24, 39, 0.9);
+  border: 1px solid var(--border, #334155);
+  color: var(--text, #f8fafc);
+  text-decoration: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
 .onboarding-result-line {
   font-size: 1.25rem;
   font-weight: 600;
