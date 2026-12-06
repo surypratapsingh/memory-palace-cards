@@ -85,6 +85,7 @@ for (const vp of VIEWPORTS) {
       await page.getByLabel('Colour-blind-safe colours', { exact: false }).check();
       await page.getByLabel('Sound', { exact: true }).uncheck();
       await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await page.reload();
       await page.getByRole('button', { name: /Settings/ }).click();
       await expect(page.getByLabel('Instant', { exact: true })).toBeChecked();
       await expect(page.getByLabel('Colour-blind-safe colours', { exact: false })).toBeChecked();
