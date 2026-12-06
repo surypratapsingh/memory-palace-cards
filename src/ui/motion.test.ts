@@ -509,4 +509,39 @@ describe('Memory Palace UI motion kit', () => {
     setProgress(asEl(a), 0.5);
     assert.equal(a.style.transform, 'scaleX(0.5)');
   });
+
+  it('13. swap() restores keyboard focus to the new screen heading when exiting screen held focus', async () => {
+    const activeChild = makeFakeElement();
+    const heading = makeFakeElement() as FakeElement & {
+      tagName?: string;
+      tabIndex?: number;
+      focus?: (opts?: FocusOptions) => void;
+    };
+    heading.tagName = 'H1';
+    let focusOpts: FocusOptions | undefined;
+    heading.focus = (opts) => {
+      focusOpts = opts;
+      (globalThis.document as unknown as { activeElement: unknown }).activeElement = heading;
+    };
+
+    const fromScreen = makeFakeElement({ autoFinish: true }) as FakeElement & {
+      contains?: (n: unknown) => boolean;
+    };
+    fromScreen.contains = (n) => n === activeChild;
+
+    const toScreen = makeFakeElement() as FakeElement & {
+      contains?: (n: unknown) => boolean;
+      querySelector?: (sel: string) => unknown;
+    };
+    toScreen.contains = (n) => n === heading;
+    toScreen.querySelector = () => heading;
+
+    (globalThis.document as unknown as { activeElement: unknown }).activeElement = activeChild;
+
+    await swap(asEl(fromScreen), asEl(toScreen), () => {});
+
+    assert.equal(heading.tabIndex, -1);
+    assert.deepEqual(focusOpts, { preventScroll: true });
+    assert.equal((globalThis.document as unknown as { activeElement: unknown }).activeElement, heading);
+  });
 });
