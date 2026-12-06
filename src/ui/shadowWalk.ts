@@ -62,6 +62,7 @@ export function mountShadowWalk(
   exitBtn.type = 'button';
   exitBtn.className = 'shadow-walk-exit-btn';
   exitBtn.textContent = 'Exit [Esc]';
+  exitBtn.setAttribute?.('aria-keyshortcuts', 'Escape');
   topHud.appendChild(exitBtn);
 
   overlay.appendChild(topHud);
@@ -69,6 +70,9 @@ export function mountShadowWalk(
   // Center / bottom prompt panel
   const promptPanel = document.createElement('div');
   promptPanel.className = 'shadow-walk-prompt-panel';
+  promptPanel.setAttribute?.('role', 'status');
+  promptPanel.setAttribute?.('aria-live', 'polite');
+  promptPanel.setAttribute?.('aria-atomic', 'true');
   promptPanel.style.display = 'none';
 
   const promptTitle = document.createElement('div');
