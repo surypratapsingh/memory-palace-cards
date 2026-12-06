@@ -148,3 +148,20 @@ test('8. accelerating from rest uses ACCEL rate per step', () => {
 
   assert.ok(Math.abs(speed - ACCEL * dt) < 1e-9);
 });
+
+test('9. opposing angled contact normals lock corner velocity to [0, 0]', () => {
+  const x0 = 5 + BODY_RADIUS + 2e-5;
+  const z0 = 5;
+  const wallLeft: Box2 = { x0: 0, z0: 0, x1: 5, z1: 10 };
+  const cornerBox: Box2 = {
+    x0: x0 + 0.8 * BODY_RADIUS,
+    z0: 0,
+    x1: x0 + 2,
+    z1: z0 - 0.6 * BODY_RADIUS - 0.0005,
+  };
+  const start: WalkState = { x: x0, z: z0, vx: 0.2, vz: -1 };
+
+  const next = stepWalk(start, { ...NO_KEYS, forward: true, right: true }, 0, 0.001, [wallLeft, cornerBox]);
+  assert.equal(next.vx, 0);
+  assert.equal(next.vz, 0);
+});

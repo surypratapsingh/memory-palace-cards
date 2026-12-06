@@ -509,4 +509,58 @@ describe('Memory Palace UI motion kit', () => {
     setProgress(asEl(a), 0.5);
     assert.equal(a.style.transform, 'scaleX(0.5)');
   });
+
+  it('13. exit() resolves immediately when animation has no finished promise', async () => {
+    const el = makeFakeElement({ withAnimate: false });
+    el.animate = (() => ({ playState: 'running', cancel() {} })) as unknown as HTMLElement['animate'];
+    await exit(asEl(el));
+    assert.equal(el.removedCount, 0);
+  });
+
+  it('14. swap() with stale from replaces the in-flight target screen instead', async () => {
+    const events: string[] = [];
+    const makeScreen = (name: string): FakeElement =>
+      makeFakeElement({ onRemove: () => { events.push(`remove:${name}`); } });
+    const mount = (name: string) => (): void => { events.push(`mount:${name}`); };
+
+    const screenA = makeScreen('A');
+    const screenB = makeScreen('B');
+    const screenC = makeScreen('C');
+
+    const p1 = swap(asEl(screenA), asEl(screenB), mount('B'));
+    const p2 = swap(asEl(screenA), asEl(screenC), mount('C'));
+    await p1;
+
+    screenB.animCalls.at(-1)!.animation.finish();
+    await p2;
+
+    assert.deepEqual(events, ['remove:A', 'mount:B', 'remove:B', 'mount:C']);
+  });
+
+  it('15. countUp() cancels any prior count on the element and falls back to Date.now() without performance.now', () => {
+    const el = makeFakeElement();
+    countUp(asEl(el), 100, { ms: 200 });
+    stepRaf(50);
+    assert.equal(rafQueue.length, 1);
+
+    countUp(asEl(el), 80, { ms: 200 });
+    assert.equal(rafQueue.length, 1);
+    stepRaf(250);
+    assert.equal(el.textContent, '80');
+
+    (performance as unknown as { now: unknown }).now = undefined;
+    const realDateNow = Date.now;
+    let fakeNow = 5000;
+    Date.now = () => fakeNow;
+    try {
+      countUp(asEl(el), 20, { ms: 100 });
+      assert.equal(rafQueue.length, 1);
+      fakeNow = 5150;
+      const batch = rafQueue.splice(0, rafQueue.length);
+      for (const item of batch) item.cb(fakeNow);
+      assert.equal(el.textContent, '20');
+    } finally {
+      Date.now = realDateNow;
+    }
+  });
 });
