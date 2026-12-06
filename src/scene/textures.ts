@@ -594,9 +594,30 @@ export function generate(kind: TextureKind, size: 256 | 512, seed?: string): Pix
 }
 
 const textureCache = new Map<
-  TextureKind,
+  string,
   { map: THREE.DataTexture; bumpMap: THREE.DataTexture }
 >();
+
+export interface TextureHints {
+  hardwareConcurrency?: number;
+  deviceMemory?: number;
+  userAgent?: string;
+}
+
+export function isConstrainedTextureDevice(hints?: TextureHints): boolean {
+  const nav = hints ?? (typeof navigator !== 'undefined'
+    ? (navigator as Navigator & { deviceMemory?: number })
+    : undefined);
+  if (!nav) return false;
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) return true;
+  if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 4) {
+    return true;
+  }
+  if (typeof nav.userAgent === 'string' && /Mobi|Android|iPhone|iPad|iPod/i.test(nav.userAgent)) {
+    return true;
+  }
+  return false;
+}
 
 const materialCache = new Map<
   0 | 1 | 2 | 3,
@@ -607,6 +628,7 @@ function configureDataTexture(
   data: Uint8ClampedArray,
   size: number,
   colorSpace: THREE.ColorSpace,
+  anisotropy: number,
 ): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.colorSpace = colorSpace;
@@ -615,25 +637,32 @@ function configureDataTexture(
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 4;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
 
-export function texturesFor(kind: TextureKind): {
+export function texturesFor(
+  kind: TextureKind,
+  opts?: { size?: 256 | 512; anisotropy?: number },
+): {
   map: THREE.DataTexture;
   bumpMap: THREE.DataTexture;
 } {
-  const cached = textureCache.get(kind);
+  const constrained = isConstrainedTextureDevice();
+  const size = opts?.size ?? (constrained ? 256 : 512);
+  const anisotropy = opts?.anisotropy ?? (constrained ? 1 : 4);
+  const key = `${kind}:${size}:${anisotropy}`;
+  const cached = textureCache.get(key);
   if (cached) {
     return cached;
   }
-  const pixels = generate(kind, 512, kind);
+  const pixels = generate(kind, size, kind);
   const entry = {
-    map: configureDataTexture(pixels.color, pixels.size, THREE.SRGBColorSpace),
-    bumpMap: configureDataTexture(pixels.bump, pixels.size, THREE.NoColorSpace),
+    map: configureDataTexture(pixels.color, pixels.size, THREE.SRGBColorSpace, anisotropy),
+    bumpMap: configureDataTexture(pixels.bump, pixels.size, THREE.NoColorSpace, anisotropy),
   };
-  textureCache.set(kind, entry);
+  textureCache.set(key, entry);
   return entry;
 }
 
