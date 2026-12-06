@@ -189,8 +189,23 @@ export function swap(
     if (currentSwap === swapState) {
       currentSwap = null;
     }
+    const active = typeof document !== 'undefined' ? (document.activeElement as Node | null) : null;
+    const hadFocus = Boolean(active && typeof exitingEl.contains === 'function' && exitingEl.contains(active));
     exitingEl.remove?.();
     mount(to);
+    if (
+      hadFocus &&
+      typeof document !== 'undefined' &&
+      !(typeof to.contains === 'function' && to.contains(document.activeElement as Node | null))
+    ) {
+      const target = to.querySelector?.<HTMLElement>('h1, h2, button, [tabindex="0"]');
+      if (target) {
+        if (!target.hasAttribute?.('tabindex') && (target.tagName === 'H1' || target.tagName === 'H2')) {
+          target.tabIndex = -1;
+        }
+        target.focus?.({ preventScroll: true });
+      }
+    }
     if (animateEnter) {
       enter(to);
     }
