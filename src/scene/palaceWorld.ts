@@ -212,7 +212,21 @@ export function buildPalaceWorld(): PalaceWorld {
     }
   }
 
-  // Doorway connectors between rooms
+  // Doorway connectors between rooms (shared materials and dimension-keyed geometries)
+  const doorFloorMat = new THREE.MeshStandardMaterial({
+    color: 0x222222,
+    roughness: 0.5,
+  });
+  const archMat = new THREE.MeshStandardMaterial({
+    color: 0xd4af37,
+    roughness: 0.3,
+    metalness: 0.5,
+  });
+  const postGeom = new THREE.BoxGeometry(0.1, 2.8, 0.1);
+  disposables.push(doorFloorMat, archMat, postGeom);
+  const doorFloorGeoms = new Map<string, THREE.PlaneGeometry>();
+  const beamGeoms = new Map<string, THREE.BoxGeometry>();
+
   for (let d = 0; d < DOORS.length; d++) {
     const door = DOORS[d];
     const w = door.x1 - door.x0;
@@ -220,26 +234,17 @@ export function buildPalaceWorld(): PalaceWorld {
     const cx = (door.x0 + door.x1) / 2;
     const cz = (door.z0 + door.z1) / 2;
 
-    const doorFloorGeom = new THREE.PlaneGeometry(w, depth);
-    const doorFloorMat = new THREE.MeshStandardMaterial({
-      color: 0x222222,
-      roughness: 0.5,
-    });
-    disposables.push(doorFloorGeom, doorFloorMat);
+    const floorKey = `${w.toFixed(4)}:${depth.toFixed(4)}`;
+    let doorFloorGeom = doorFloorGeoms.get(floorKey);
+    if (!doorFloorGeom) {
+      doorFloorGeom = new THREE.PlaneGeometry(w, depth);
+      doorFloorGeoms.set(floorKey, doorFloorGeom);
+      disposables.push(doorFloorGeom);
+    }
     const doorFloorMesh = new THREE.Mesh(doorFloorGeom, doorFloorMat);
     doorFloorMesh.rotation.x = -Math.PI / 2;
     doorFloorMesh.position.set(cx, 0.005, cz);
     root.add(doorFloorMesh);
-
-    // Decorative door arch / frame
-    const archMat = new THREE.MeshStandardMaterial({
-      color: 0xd4af37,
-      roughness: 0.3,
-      metalness: 0.5,
-    });
-    disposables.push(archMat);
-    const postGeom = new THREE.BoxGeometry(0.1, 2.8, 0.1);
-    disposables.push(postGeom);
 
     const postL = new THREE.Mesh(postGeom, archMat);
     postL.position.set(cx, 1.4, door.z0);
@@ -249,8 +254,13 @@ export function buildPalaceWorld(): PalaceWorld {
     postR.position.set(cx, 1.4, door.z1);
     root.add(postR);
 
-    const beamGeom = new THREE.BoxGeometry(0.1, 0.1, depth);
-    disposables.push(beamGeom);
+    const beamKey = depth.toFixed(4);
+    let beamGeom = beamGeoms.get(beamKey);
+    if (!beamGeom) {
+      beamGeom = new THREE.BoxGeometry(0.1, 0.1, depth);
+      beamGeoms.set(beamKey, beamGeom);
+      disposables.push(beamGeom);
+    }
     const beam = new THREE.Mesh(beamGeom, archMat);
     beam.position.set(cx, 2.8, cz);
     root.add(beam);
