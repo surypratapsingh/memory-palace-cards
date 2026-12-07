@@ -87,6 +87,11 @@
   background: #1e293b;
 }
 
+.drill-btn:focus-visible {
+  outline: 2px solid var(--accent, #38bdf8);
+  outline-offset: 2px;
+}
+
 .drill-btn.primary {
   background: #0284c7;
   border-color: #38bdf8;
@@ -227,10 +232,16 @@
 
 .picker-card:disabled .picker-mini-card { filter: grayscale(1); }
 
-.picker-card:hover:not(:disabled) {
+.picker-card:hover:not(:disabled),
+.picker-card:focus-visible:not(:disabled) {
   border-color: var(--accent, #38bdf8);
   background: #334155;
   transform: translateY(-2px);
+}
+
+.picker-card:focus-visible:not(:disabled) {
+  outline: 2px solid var(--accent, #38bdf8);
+  outline-offset: 1px;
 }
 
 .picker-card.pending-highlight {

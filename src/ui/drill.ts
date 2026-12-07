@@ -77,10 +77,16 @@ export function mountDrill(
     const modalOverlay = document.createElement('div');
     modalOverlay.className = 'drill-confirm-overlay';
 
+    const previousFocus = document.activeElement as { focus?: () => void } | null;
+
     const box = document.createElement('div');
     box.className = 'drill-confirm-box';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'drill-quit-title');
 
     const h3 = document.createElement('h3');
+    h3.id = 'drill-quit-title';
     h3.className = 'drill-title';
     h3.textContent = 'Quit Drill?';
 
@@ -121,6 +127,9 @@ export function mountDrill(
       if (activeQuitCleanup === closeConfirm) {
         activeQuitCleanup = null;
       }
+      if (typeof previousFocus?.focus === 'function') {
+        previousFocus.focus();
+      }
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -142,6 +151,7 @@ export function mountDrill(
     });
 
     activeQuitCleanup = closeConfirm;
+    if (typeof cancelBtn.focus === 'function') cancelBtn.focus();
     return closeConfirm;
   }
 
@@ -319,6 +329,7 @@ export function mountDrill(
 
       const timerEl = document.createElement('div');
       timerEl.className = 'drill-timer';
+      timerEl.setAttribute('aria-live', 'off');
       timerEl.textContent = '0:00';
 
       const captionToggleBtn = document.createElement('button');
