@@ -24,10 +24,12 @@ test('two tabs: onboarding in a stale tab does not erase a drill saved in anothe
   const stale = await context.newPage();
   await stale.goto('/');
   await expect(stale.getByRole('button', { name: 'Watch three cards' })).toBeVisible();
-  // Tab 1 plays a drill and saves it.
+  // Tab 1 plays a drill and saves it. Bring it to front first: background pages get no rAF, so Playwright's "stable" check hangs.
+  await page.bringToFront();
   await playPerfectFirstDrill(page);
   expect((await readSave(page)).drills.length).toBe(1);
   // Tab 2 finishes its stale onboarding without reloading. It must not drop tab 1's drill.
+  await stale.bringToFront();
   await stale.getByRole('button', { name: 'Watch three cards' }).click();
   const seen: string[] = [];
   for (let i = 1; i <= 3; i++) {
@@ -40,6 +42,7 @@ test('two tabs: onboarding in a stale tab does not erase a drill saved in anothe
   }
   await stale.getByRole('button', { name: 'Continue' }).click();
   await stale.close();
+  await page.bringToFront();
   expect((await readSave(page)).drills.length).toBeGreaterThanOrEqual(1);
 });
 
