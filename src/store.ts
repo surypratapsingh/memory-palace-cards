@@ -141,6 +141,24 @@ export function save(data: SaveData, storage: Storage = localStorage): boolean {
   }
 }
 
+/** The save as another tab last wrote it. Falls back to `mem` if storage is empty, corrupt or unreadable, so progress is never swapped for an empty save. */
+export function latest(mem: SaveData, storage: Storage = localStorage): SaveData {
+  try {
+    const text = storage.getItem(KEY);
+    if (text) return parse(text);
+  } catch {
+    // keep what is in memory
+  }
+  return mem;
+}
+
+/** Save only `keys` of `data` on top of the latest stored save, so a stale tab cannot erase what another tab wrote. `data` is refreshed in place. */
+export function savePart(data: SaveData, keys: (keyof SaveData)[], storage: Storage = localStorage): boolean {
+  const mine = Object.fromEntries(keys.map((k) => [k, data[k]]));
+  Object.assign(data, latest(data, storage), mine);
+  return save(data, storage);
+}
+
 export const exportJson = (data: SaveData) => JSON.stringify(data, null, 1);
 
 /** Throws Error with a readable message on bad input. */

@@ -3,7 +3,7 @@ import { cardLabel, deal, isRed, LADDER, localDay, score } from '../deck.ts';
 import { applyResult, cardFromKeys, drillSeed } from '../drill-logic.ts';
 import { ghostWarning, weakLoci } from '../living.ts';
 import { ambience, play, stopAll } from '../sound.ts';
-import { imageFor, save } from '../store.ts';
+import { imageFor, latest, save } from '../store.ts';
 import type { CardId, DrillResult, PalaceView, SaveData } from '../types.ts';
 import { createCardPicker, type CardPickerInstance } from './cardPicker.ts';
 
@@ -790,7 +790,7 @@ export function mountDrill(
       }
 
       // Save drill result once
-      currentData = applyResult(currentData, result);
+      currentData = applyResult(latest(currentData), result);
       save(currentData);
 
       // Build Results UI

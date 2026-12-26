@@ -3,7 +3,7 @@ import { cardLabel, deal, localDay, score } from '../deck.ts';
 import { applyResult, cardFromKeys, drillSeed } from '../drill-logic.ts';
 import { updateStreak } from '../progress.ts';
 import { ambience, play, stopAll } from '../sound.ts';
-import { imageFor, save } from '../store.ts';
+import { imageFor, latest, save } from '../store.ts';
 import type { CardId, DrillResult, PalaceView, SaveData } from '../types.ts';
 import { createCardPicker, type CardPickerInstance } from './cardPicker.ts';
 
@@ -428,7 +428,7 @@ export function mountOnboarding(
       memorizeMs,
       recallMs,
     };
-    currentData = applyResult(currentData, result);
+    currentData = applyResult(latest(currentData), result);
     currentData.streak = updateStreak(currentData.streak, localDay(startDate));
     save(currentData);
     lastResult = result;

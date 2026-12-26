@@ -1,4 +1,4 @@
-import { save } from '../store.ts';
+import { savePart } from '../store.ts';
 import { applySettings, GLIDE_OPTIONS, sanitizeSettings } from '../settings.ts';
 import type { SaveData } from '../types.ts';
 
@@ -14,7 +14,7 @@ export function mountSettings(root: HTMLElement, data: SaveData, onExit: (data: 
   let closed = false;
 
   const persist = () => {
-    save(data);
+    savePart(data, ['settings']);
     applySettings(data.settings, document.documentElement);
   };
 
