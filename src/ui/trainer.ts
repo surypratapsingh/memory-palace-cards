@@ -1,6 +1,6 @@
 import { DECK } from '../deck.ts';
 import { CARD_IMAGES } from '../data/cardImages.ts';
-import { imageFor, save } from '../store.ts';
+import { imageFor, savePart } from '../store.ts';
 import { isDue, newSrs, review, Rating, strength, type Grade } from '../srs.ts';
 import { play, stopAll } from '../sound.ts';
 import type { CardId, SaveData } from '../types.ts';
@@ -46,7 +46,7 @@ export function mountTrainer(root: HTMLElement, data: SaveData, onExit: (data: S
   let returnScreen: Screen = screen;
   let closed = false;
 
-  const persist = () => save(data);
+  const persist = () => savePart(data, ['srs', 'images']);
   const next = () => {
     current = queue.shift() ?? null;
     screen = current ? current.kind === 'learn' ? 'learn' : 'recall' : 'end';

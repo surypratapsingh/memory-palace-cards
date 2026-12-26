@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CARD_IMAGES } from './data/cardImages.ts';
 import { DECK, cardLabel, deal, isCardId, localDay, score } from './deck.ts';
 import { Rating, isDue, newSrs, recall, review, strength } from './srs.ts';
-import { emptySave, importJson, load, save, setSaveErrorHandler } from './store.ts';
+import { emptySave, importJson, latest, load, save, savePart, setSaveErrorHandler } from './store.ts';
 import type { SaveData } from './types.ts';
 
 const fakeStorage = () => {
@@ -87,4 +87,47 @@ test('card images are well formed', () => {
     assert.ok(c.image.length > 0 && c.image.length <= 60, `image length for ${c.card}`);
     assert.ok(c.hook.length > 0, `hook for ${c.card}`);
   }
+});
+
+test('store: a stale tab saves on top of the latest save, not over it', () => {
+  const st = fakeStorage();
+  const tabB = emptySave();
+  save(tabB, st); // tab B opened on an empty save
+  const tabA = load(st);
+  tabA.drills.push({ at: 'a', seed: 's', daily: false, sequence: [], answers: [], memorizeMs: 0, recallMs: 0 });
+  save(tabA, st); // tab A plays a drill
+
+  tabB.settings.sound = true; // tab B, still stale, changes a setting
+  savePart(tabB, ['settings'], st);
+  const stored = load(st);
+  assert.equal(stored.drills.length, 1, 'drill from the other tab survives');
+  assert.equal(stored.settings.sound, true);
+  assert.equal(tabB.drills.length, 1, 'stale tab refreshed in place');
+
+  // a result applied to the latest save keeps both drills
+  const next = latest(tabB, st);
+  assert.equal(next.drills.length, 1);
+
+  // storage failures: memory is kept, nothing throws
+  const mem = emptySave();
+  mem.images.AS = 'mine';
+  assert.equal(latest(mem, fakeStorage()), mem, 'empty storage keeps memory');
+  const bad = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+  assert.equal(latest(mem, bad), mem);
+  setSaveErrorHandler(() => {});
+  assert.equal(savePart(mem, ['images'], bad), false);
+  assert.equal(mem.images.AS, 'mine');
+  // full storage still holds the older save: progress in memory must win
+  const full = { getItem: st.getItem, setItem: () => { throw new Error('quota'); } };
+  save(mem, full);
+  assert.equal(latest(mem, full), mem, 'a refused save keeps memory');
+  save(mem, st); // works again
+  const junk = fakeStorage();
+  junk.setItem('memory-palace/v1', '{broken');
+  assert.equal(latest(mem, junk), mem, 'corrupt storage keeps memory');
+
+  // import still replaces
+  const imp = emptySave();
+  save(imp, st);
+  assert.equal(load(st).drills.length, 0);
 });

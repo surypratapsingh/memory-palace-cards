@@ -8,7 +8,7 @@ import './ui/onboarding.css';
 import { localDay } from './deck.ts';
 import { updateStreak } from './progress.ts';
 import { applySettings, sanitizeSettings } from './settings.ts';
-import { load, save, setSaveErrorHandler } from './store.ts';
+import { latest, load, save, setSaveErrorHandler } from './store.ts';
 import { stopAll } from './sound.ts';
 import type { PalaceView, SaveData } from './types.ts';
 import { mountDrill } from './ui/drill.ts';
@@ -175,13 +175,13 @@ function mountPalaceScreen(screen: Screen, root: HTMLElement, palace: PalaceView
   }
   palace.setFreeWalk(false);
   return mountDrill(root, palace, data, drillOptions, (updated, result) => {
-    data = updated;
+    data = latest(updated);
     if (result) data.streak = updateStreak(data.streak, localDay());
     save(data);
     syncSettings();
     navigate(result ? 'result' : 'cancel');
   }, (updated, result) => {
-    data = updated;
+    data = latest(updated);
     if (result) data.streak = updateStreak(data.streak, localDay());
     save(data);
     syncSettings();
