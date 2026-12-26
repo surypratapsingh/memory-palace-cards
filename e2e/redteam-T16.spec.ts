@@ -20,6 +20,7 @@ test('resize to phone width mid-drill keeps the drill usable', async ({ page }) 
 });
 
 test('two tabs: onboarding in a stale tab does not erase a drill saved in another', async ({ page, context }) => {
+  test.slow(); // two 3D tabs, a drill and an onboarding: CI ran out of the 90 s at a different line each time
   // Tab 2 loads a fresh save (onboarding) and keeps that state in memory.
   const stale = await context.newPage();
   await stale.goto('/');
