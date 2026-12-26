@@ -117,6 +117,11 @@ test('store: a stale tab saves on top of the latest save, not over it', () => {
   setSaveErrorHandler(() => {});
   assert.equal(savePart(mem, ['images'], bad), false);
   assert.equal(mem.images.AS, 'mine');
+  // full storage still holds the older save: progress in memory must win
+  const full = { getItem: st.getItem, setItem: () => { throw new Error('quota'); } };
+  save(mem, full);
+  assert.equal(latest(mem, full), mem, 'a refused save keeps memory');
+  save(mem, st); // works again
   const junk = fakeStorage();
   junk.setItem('memory-palace/v1', '{broken');
   assert.equal(latest(mem, junk), mem, 'corrupt storage keeps memory');

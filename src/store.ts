@@ -130,19 +130,24 @@ let onSaveError: (e: unknown) => void = () => {};
 /** The app shows a banner from here. Storage can throw (quota, private mode); play must go on. */
 export const setSaveErrorHandler = (cb: (e: unknown) => void) => void (onSaveError = cb);
 
+let unsaved = false; // the last save failed: memory is ahead of storage
+
 /** Never throws. Returns false and calls the save-error handler when storage refuses the write. */
 export function save(data: SaveData, storage: Storage = localStorage): boolean {
   try {
     storage.setItem(KEY, JSON.stringify(data));
+    unsaved = false;
     return true;
   } catch (e) {
+    unsaved = true;
     onSaveError(e);
     return false;
   }
 }
 
-/** The save as another tab last wrote it. Falls back to `mem` if storage is empty, corrupt or unreadable, so progress is never swapped for an empty save. */
+/** The save as another tab last wrote it. Falls back to `mem` if storage is empty, corrupt, unreadable or refused the last save, so progress is never swapped for an empty save. */
 export function latest(mem: SaveData, storage: Storage = localStorage): SaveData {
+  if (unsaved) return mem;
   try {
     const text = storage.getItem(KEY);
     if (text) return parse(text);
